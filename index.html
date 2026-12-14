@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Poker">
+<meta name="theme-color" content="#0d4a34">
+<title>Poker italiano – vincite</title>
+<style>
+:root{color-scheme:light dark;--felt:#0d4a34;--felt2:#083323;--red:#e23c4b;--bg:light-dark(#f7f8f5,#08130e);--card:light-dark(#fff,#11211a);--ink:light-dark(#0f1f18,#e8f1ec);--mute:light-dark(#5a6a62,#94aa9f);--line:light-dark(#e3e8e4,#1f342a);--win:light-dark(#0a7f45,#45d38b);--lose:light-dark(#c4142d,#ff6275);--hd:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--hd);line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.win{color:var(--win)}.lose{color:var(--lose)}.num{font-family:var(--hd);font-variant-numeric:tabular-nums;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:radial-gradient(120% 90% at 80% 0%,#15664a 0%,var(--felt) 45%,var(--felt2) 100%);color:#f2f7f3;padding:calc(env(safe-area-inset-top) + 18px) 18px 22px;position:relative;overflow:hidden}
+.top .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.top h1{font-size:clamp(32px,9vw,46px);font-weight:800;letter-spacing:-.01em}
+.top p{margin:6px 0 0;color:#cfe3d8;font-size:15px}
+.fan{position:relative;width:118px;height:112px}
+.fan span{position:absolute;left:34px;top:6px;width:56px;height:80px;border-radius:9px;background:#fbfaf6;box-shadow:0 6px 16px rgba(0,0,0,.35);transform-origin:50% 120%;font:700 22px/1 var(--hd);padding:7px 8px;color:#151515}
+.fan span:nth-child(1){transform:rotate(-27deg)}.fan span:nth-child(2){transform:rotate(-9deg);color:var(--red)}.fan span:nth-child(3){transform:rotate(9deg)}.fan span:nth-child(4){transform:rotate(27deg);color:var(--red)}
+.fan span b{display:block;font-size:26px;margin-top:6px;text-align:center}
+.kpi{max-width:760px;margin:16px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi div{background:rgba(255,255,255,.09);border-radius:14px;padding:10px 12px}
+.kpi small{display:block;color:#b9d4c6;font-size:13px}
+.kpi strong{font:700 20px/1.2 var(--hd);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{max-width:760px;margin:10px auto 0;font-size:13px;color:#ffd7db;min-height:0}
+#status:empty{display:none}
+</style>
+<header class="top">
+  <div class="in">
+    <div>
+      <h1>Poker italiano</h1>
+      <p id="sub">Vincite e perdite del tavolo</p>
+    </div>
+    <div class="fan" aria-hidden="true"><span>A<b>♠</b></span><span>K<b>♥</b></span><span>Q<b>♣</b></span><span>J<b>♦</b></span></div>
+  </div>
+  <div class="kpi">
+    <div><small>Sedute</small><strong id="k1">–</strong></div>
+    <div><small>In testa <span id="k2b"></span></small><strong id="k2">–</strong></div>
+    <div><small>Ultima seduta</small><strong id="k3">–</strong></div>
+  </div>
+  <div id="status">Caricamento dei dati…</div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
+.view[hidden]{display:none}
+.bar-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;flex-wrap:wrap}
+.bar-h h2{font-size:26px}
+.years{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 15px;min-height:44px;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:#fff}
+.btn{border:0;border-radius:14px;padding:12px 18px;min-height:48px;font-weight:600;background:var(--felt);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.red{background:var(--red)}
+.btn.sm{min-height:44px;padding:8px 14px;font-size:15px}
+.btn:disabled{opacity:.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.empty{padding:28px 18px;text-align:center;color:var(--mute)}
+</style>
+<main>
+
+<style>
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rank li{padding:4px 14px 12px}
+.rh{all:unset;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 0 8px;cursor:pointer;box-sizing:border-box}
+.rh:focus-visible{outline:3px solid var(--red);border-radius:8px}
+.pos{font:800 20px var(--hd);color:var(--mute);text-align:center}
+.rank li:first-child .pos{color:#c99a1c}
+.who b{display:block;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--mute);font-size:13px}
+.amt{font-size:22px;white-space:nowrap}
+.dv{position:relative;height:8px;border-radius:4px;background:var(--line);margin:0 0 2px 40px}
+.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mute);opacity:.5}
+.dv i{position:absolute;top:0;bottom:0;border-radius:4px}
+.dv i.w{left:50%;background:var(--win)}.dv i.l{right:50%;background:var(--lose)}
+.more{margin:12px 0 0 40px;font-size:14px}
+.more[hidden]{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.stats div{background:var(--bg);border-radius:10px;padding:8px}
+.stats small{display:block;color:var(--mute);font-size:12px}
+.hist{display:grid;gap:2px;max-height:260px;overflow:auto}
+.hist div{display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid var(--line)}
+.note{font-size:13px;color:var(--mute);margin:14px 2px 0}
+</style>
+<section class="view" id="v-classifica">
+  <div class="bar-h"><h2>Classifica</h2><button class="btn ghost sm" id="copy">Copia per WhatsApp</button></div>
+  <div class="years" id="years"></div>
+  <ol class="rank" id="rank"></ol>
+  <p class="note">Tocca un giocatore per vedere media, miglior e peggior seduta e lo storico.</p>
+</section>
+
+<style>
+.form{padding:16px;display:grid;gap:16px}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--mute)}
+.inp{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;font-size:16px;min-height:48px;color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600;font-size:14px;color:var(--mute)}
+.link{background:none;border:0;color:var(--felt);font-weight:600;min-height:44px;padding:0 4px}
+:root:not([data-theme=light]) .link{color:light-dark(var(--felt),#7fd8ad)}
+.rows{display:grid;gap:8px}
+.r{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"n n" "s i";gap:6px 8px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r b{grid-area:n;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{grid-area:s;display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-width:84px;height:48px;border:0;background:var(--card);color:var(--mute);font-weight:700;font-size:15px}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg .on.p{background:var(--win);color:#fff}.seg .on.m{background:var(--lose);color:#fff}
+.r .inp{grid-area:i}
+.r .inp{text-align:right;font-family:var(--hd);font-weight:700;font-size:18px}
+.bal{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--bg);font-weight:600;flex-wrap:wrap}
+.bal.ok{color:var(--win)}.bal.ko{color:var(--lose)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}.acts .btn{flex:1}
+</style>
+<section class="view" id="v-nuova" hidden>
+  <div class="bar-h"><h2 id="ftitle">Nuova seduta</h2></div>
+  <form class="card form" id="form" novalidate>
+    <label class="f">Data<input class="inp" type="date" id="fdate" min="2027-01-01" required></label>
+    <div>
+      <div class="pick-h"><span>Chi ha giocato</span><button type="button" class="link" id="same">Come l'ultima volta</button></div>
+      <div class="pick" id="pick"></div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div class="bal" id="bal" hidden></div>
+    <label class="f">Note (facoltative)<input class="inp" id="fnote" maxlength="120" placeholder="Es. a casa di Carmelo"></label>
+    <div class="acts">
+      <button type="button" class="btn ghost" id="cancel" hidden>Annulla modifica</button>
+      <button class="btn" id="save">Salva seduta</button>
+    </div>
+  </form>
+  <p class="note">Per ogni giocatore tocca <b>Vince</b> o <b>Perde</b>, poi scrivi l'importo senza segno. Se manca un solo importo, l'app può calcolarlo per far quadrare i conti.</p>
+</section>
+
+<style>
+.sess{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sess li{padding:14px}
+.sh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sh b{font:700 18px var(--hd);text-transform:capitalize}
+.sh small{color:var(--mute)}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin:10px 0}
+.res div{display:flex;justify-content:space-between;gap:6px;font-size:15px}
+.res span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn{font-size:13px;color:var(--lose);margin:0 0 8px}
+.sa{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<section class="view" id="v-storico" hidden>
+  <div class="bar-h"><h2>Storico</h2></div>
+  <div class="years" id="years2"></div>
+  <ul class="sess" id="sess"></ul>
+</section>
+
+<style>
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;margin-bottom:12px}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px}
+.pl b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl small{color:var(--mute);font-size:13px}
+.pl .off b{color:var(--mute);text-decoration:line-through}
+.bk{padding:16px;margin-top:16px;display:grid;gap:10px}.bk h3{font-size:20px}.bk p{margin:0;color:var(--mute);font-size:15px}label.btn{display:grid;place-items:center;text-align:center}#imp{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.pa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+</style>
+<section class="view" id="v-giocatori" hidden>
+  <div class="bar-h"><h2>Giocatori</h2></div>
+  <form class="card add" id="addf"><input class="inp" id="newname" placeholder="Nome e cognome" maxlength="40" autocomplete="off"><button class="btn">Aggiungi</button></form>
+  <ul class="pl" id="pl"></ul>
+  <div class="card bk"><h3>Backup dei dati</h3><p id="bkinfo"></p><div class="acts"><button class="btn" id="exp" type="button">Esporta backup</button><label class="btn ghost" for="imp">Importa backup</label><input type="file" id="imp" accept=".json,application/json"></div></div>
+  <p class="note">"Escludi" toglie un giocatore dalle nuove sedute ma conserva tutto il suo storico. Si può eliminare solo chi non ha ancora sedute.</p>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:light-dark(rgba(255,255,255,.94),rgba(10,22,16,.94));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs a{display:grid;justify-items:center;gap:2px;padding:6px 2px;min-height:52px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;border-radius:12px}
+.tabs a svg{width:24px;height:24px}
+.tabs a[aria-current=page]{color:var(--red)}
+.tabs a.plus span:first-child{display:grid;place-items:center;width:34px;height:26px;border-radius:9px;background:var(--red);color:#fff}
+.tabs a.plus svg{width:20px;height:20px}
+</style>
+<nav class="tabs" aria-label="Sezioni"><div>
+  <a href="#classifica" data-v="classifica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>Classifica</span></a>
+  <a href="#nuova" data-v="nuova" class="plus"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Nuova</span></a>
+  <a href="#storico" data-v="storico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Storico</span></a>
+  <a href="#giocatori" data-v="giocatori"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span>Giocatori</span></a>
+</div></nav>
+
+<style>
+#modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:grid;place-items:end center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#modal[hidden]{display:none}
+#modal .box{background:var(--card);border-radius:20px;padding:20px;width:100%;max-width:440px;display:grid;gap:14px}
+#modal h3{font-size:22px}
+#modal p{margin:0;color:var(--mute);white-space:pre-wrap}
+#modal textarea{min-height:200px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw}
+#toast[hidden]{display:none}
+</style>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box">
+  <h3 id="mt"></h3><p id="mp"></p>
+  <input class="inp" id="mi" hidden autocomplete="off"><textarea class="inp" id="mx" hidden readonly></textarea>
+  <div class="acts"><button class="btn ghost" id="mno">Annulla</button><button class="btn" id="mok">OK</button></div>
+</div></div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round(n*100)/100;
+const money=n=>{const v=r2(n);return (v>0?'+':v<0?'−':'')+'€ '+Math.abs(v).toLocaleString('it-IT',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
+const cls=n=>r2(n)>0?'win':r2(n)<0?'lose':'';
+const pad=n=>String(n).padStart(2,'0');
+const START=2027,MIN_DATE=START+'-01-01',KEY='poker-dati-v1',BKEY='poker-ultimo-backup';
+const SEED=['Igor La Spada','Marcello Donato','Carmelo Cicero','Stefano Barresi','Frank Mazzeo','Sarino Presti','Domenico Maio'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const realToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const today=()=>{const d=new Date(),t=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());return t<MIN_DATE?MIN_DATE:t};
+const toDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const dLong=s=>toDate(s).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const dShort=s=>toDate(s).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
+const parseAmt=t=>{t=String(t||'').trim().replace(/\s/g,'').replace(/\./g,'').replace(',','.');if(t==='')return null;const v=parseFloat(t);return isNaN(v)?NaN:v};
+
+let players=[],sessions=[],gotP=true,gotS=true,storeOk=true;
+let year=String(Math.max(START,new Date().getFullYear())),open=new Set();
+let editing=null,sel=[],amt={},sign={};
+
+/* ---------- toast & modal ---------- */
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)}
+let mres=null;
+function ask({title,text='',input=null,area=null,ok='OK',danger=false,cancel='Annulla'}){
+  $('#mt').textContent=title;$('#mp').textContent=text;$('#mp').hidden=!text;
+  const mi=$('#mi'),mx=$('#mx');
+  mi.hidden=input===null;mi.value=input??'';
+  mx.hidden=area===null;mx.value=area??'';
+  $('#mok').textContent=ok;$('#mok').className='btn'+(danger?' red':'');
+  $('#mno').textContent=cancel;$('#mno').hidden=!cancel;
+  $('#modal').hidden=false;
+  setTimeout(()=>{if(input!==null)mi.focus();else if(area!==null){mx.focus();mx.select()}else $('#mok').focus()},30);
+  return new Promise(res=>mres=res);
+}
+function closeM(v){$('#modal').hidden=true;if(mres){const r=mres;mres=null;r(v)}}
+$('#mok').addEventListener('click',()=>closeM($('#mi').hidden?true:$('#mi').value));
+$('#mno').addEventListener('click',()=>closeM(null));
+$('#mi').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeM($('#mi').value)}});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM(null)});
+
+function status(m){$('#status').textContent=m||''}
+function canWrite(){return true}
+function persist(){
+  localStorage.setItem(KEY,JSON.stringify({v:1,savedAt:Date.now(),players,sessions}));
+}
+async function write(fn){
+  const bp=JSON.stringify(players),bs=JSON.stringify(sessions);
+  try{fn();sortPlayers();sortSessions();persist();renderAll();return true}
+  catch(e){players=JSON.parse(bp);sessions=JSON.parse(bs);renderAll();toast('Salvataggio non riuscito sul telefono');return false}
+}
+function sortPlayers(){players.sort((a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name,'it'))}
+function clean(d){
+  const ps=(d.players||[]).filter(p=>p&&typeof p.name==='string'&&p.id).map(p=>({id:String(p.id),name:p.name.slice(0,40),active:p.active!==false,order:Number(p.order)||0}));
+  const ss=(d.sessions||[]).filter(s=>s&&typeof s.date==='string'&&s.id&&s.results).map(s=>{const r={};for(const [k,v] of Object.entries(s.results)){const n=Number(v);if(isFinite(n))r[String(k)]=Math.round(n*100)/100}return {id:String(s.id),date:s.date.slice(0,10),note:String(s.note||'').slice(0,120),results:r,createdAt:Number(s.createdAt)||0,updatedAt:Number(s.updatedAt)||0}});
+  return {ps,ss};
+}
+
+/* ---------- routing ---------- */
+const views=['classifica','nuova','storico','giocatori'];
+function route(){
+  let v=location.hash.slice(1);if(!views.includes(v))v='classifica';
+  for(const x of views)$('#v-'+x).hidden=x!==v;
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='nuova'&&!$('#fdate').value)$('#fdate').value=today();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+function go(v){if(location.hash==='#'+v)route();else location.hash=v}
+
+/* ---------- data helpers ---------- */
+const pName=id=>(players.find(p=>p.id===id)||{}).name||'Giocatore eliminato';
+const activeP=()=>players.filter(p=>p.active!==false);
+function inYear(s,y){return y==='tutti'?String(s.date)>=MIN_DATE:String(s.date).slice(0,4)===y}
+function years(){
+  const set=new Set(sessions.map(s=>String(s.date).slice(0,4)));set.add(String(Math.max(START,new Date().getFullYear())));
+  return [...set].filter(y=>/^\d{4}$/.test(y)&&+y>=START).sort().reverse();
+}
+function compute(y){
+  const list=sessions.filter(s=>inYear(s,y));
+  const m=new Map();
+  for(const p of players)m.set(p.id,{id:p.id,name:p.name,active:p.active!==false,tot:0,n:0,w:0,best:null,worst:null,hist:[]});
+  for(const s of list)for(const [id,v0] of Object.entries(s.results||{})){
+    const v=Number(v0)||0;
+    let r=m.get(id);if(!r){r={id,name:'Giocatore eliminato',active:false,tot:0,n:0,w:0,best:null,worst:null,hist:[]};m.set(id,r)}
+    r.tot+=v;r.n++;if(v>0)r.w++;
+    r.best=r.best===null?v:Math.max(r.best,v);r.worst=r.worst===null?v:Math.min(r.worst,v);
+    r.hist.push({date:s.date,v});
+  }
+  const rows=[...m.values()].filter(r=>r.n>0||r.active);
+  rows.sort((a,b)=>r2(b.tot)-r2(a.tot)||b.n-a.n||a.name.localeCompare(b.name,'it'));
+  for(const r of rows)r.hist.sort((a,b)=>a.date<b.date?1:-1);
+  return {rows,list};
+}
+function sortSessions(){sessions.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.createdAt||0)-(a.createdAt||0))}
+
+/* ---------- render: header + classifica ---------- */
+function yearChips(el){
+  const ys=[...years(),'tutti'];
+  el.innerHTML=ys.map(y=>`<button class="chip" data-y="${esc(y)}" aria-pressed="${y===year}">${y==='tutti'?'Sempre':esc(y)}</button>`).join('');
+}
+function renderTop(){
+  const {rows,list}=compute(year);
+  $('#sub').textContent=year==='tutti'?'Tutti gli anni':'Stagione '+year;
+  $('#k1').textContent=list.length;
+  const lead=rows.find(r=>r.n>0);
+  const up=lead&&r2(lead.tot)>0;
+  $('#k2').textContent=up?lead.name.split(' ')[0]:'–';$('#k2b').textContent=up?money(lead.tot):'';
+  $('#k3').textContent=sessions.length?dShort(sessions[0].date):'–';
+}
+function renderRank(){
+  yearChips($('#years'));
+  const {rows}=compute(year);
+  const el=$('#rank');
+  if(!rows.length){el.innerHTML=`<li class="card empty">${gotP?'Nessun giocatore. Aggiungili dalla scheda Giocatori.':'Caricamento…'}</li>`;return}
+  const max=Math.max(1,...rows.map(r=>Math.abs(r.tot)));
+  el.innerHTML=rows.map((r,i)=>{
+    const w=Math.abs(r.tot)/max*50,o=open.has(r.id);
+    const avg=r.n?r.tot/r.n:0;
+    return `<li class="card" data-id="${esc(r.id)}">
+<button class="rh" aria-expanded="${o}"><span class="pos">${i+1}</span><span class="who"><b>${esc(r.name)}</b><small>${r.n} ${r.n===1?'seduta':'sedute'}${r.n?` · ${r.w} in attivo`:''}</small></span><span class="amt num ${cls(r.tot)}">${r.n?money(r.tot):'€ 0'}</span></button>
+<div class="dv"><i class="${r.tot>=0?'w':'l'}" style="width:${w.toFixed(1)}%"></i></div>
+<div class="more" ${o?'':'hidden'}>${r.n?`<div class="stats"><div><small>Media</small><span class="num ${cls(avg)}">${money(avg)}</span></div><div><small>Migliore</small><span class="num ${cls(r.best)}">${money(r.best)}</span></div><div><small>Peggiore</small><span class="num ${cls(r.worst)}">${money(r.worst)}</span></div></div>
+<div class="hist">${r.hist.map(h=>`<div><span>${esc(dLong(h.date))}</span><span class="num ${cls(h.v)}">${money(h.v)}</span></div>`).join('')}</div>`:'<span style="color:var(--mute)">Nessuna seduta in questo periodo.</span>'}</div></li>`}).join('');
+}
+$('#rank').addEventListener('click',e=>{
+  const b=e.target.closest('.rh');if(!b)return;
+  const li=b.closest('li'),id=li.dataset.id,m=li.querySelector('.more');
+  if(open.has(id))open.delete(id);else open.add(id);
+  m.hidden=!open.has(id);b.setAttribute('aria-expanded',open.has(id));
+});
+function onYear(e){const b=e.target.closest('.chip');if(!b)return;year=b.dataset.y;renderAll()}
+$('#years').addEventListener('click',onYear);$('#years2').addEventListener('click',onYear);
+
+$('#copy').addEventListener('click',async()=>{
+  const {rows,list}=compute(year);
+  const t=`🃏 Poker – ${year==='tutti'?'tutti gli anni':'classifica '+year} (${list.length} sedute)\n\n`+rows.filter(r=>r.n).map((r,i)=>`${i+1}. ${r.name}: ${money(r.tot)} (${r.n} sed.)`).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Classifica copiata')}
+  catch{ask({title:'Copia il testo',area:t,ok:'Chiudi',cancel:''})}
+});
+
+/* ---------- render: storico ---------- */
+function renderSess(){
+  yearChips($('#years2'));
+  const list=sessions.filter(s=>inYear(s,year));
+  const el=$('#sess');
+  if(!list.length){el.innerHTML=`<li class="card empty">${gotS?'Nessuna seduta in questo periodo.':'Caricamento…'}</li>`;return}
+  el.innerHTML=list.map(s=>{
+    const ent=Object.entries(s.results||{}).sort((a,b)=>b[1]-a[1]);
+    const sum=r2(ent.reduce((t,[,v])=>t+(Number(v)||0),0));
+    return `<li class="card" data-id="${esc(s.id)}"><div class="sh"><b>${esc(dLong(s.date))}</b>${s.note?`<small>${esc(s.note)}</small>`:''}</div>
+<div class="res">${ent.map(([id,v])=>`<div><span>${esc(pName(id))}</span><span class="num ${cls(v)}">${money(v)}</span></div>`).join('')}</div>
+${sum?`<p class="warn">Non quadra di ${esc(money(sum))}</p>`:''}
+<div class="sa"><button class="btn ghost sm" data-a="edit">Modifica</button><button class="btn ghost sm" data-a="del">Elimina</button></div></li>`}).join('');
+}
+$('#sess').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const id=b.closest('li').dataset.id,s=sessions.find(x=>x.id===id);if(!s)return;
+  if(b.dataset.a==='edit'){startEdit(s);return}
+  if(!canWrite())return;
+  const ok=await ask({title:'Eliminare la seduta?',text:dLong(s.date)+'\nL\'operazione non si può annullare.',ok:'Elimina',danger:true});
+  if(ok&&await write(()=>{sessions=sessions.filter(x=>x.id!==id)}))toast('Seduta eliminata');
+});
+
+/* ---------- form ---------- */
+function renderPick(){
+  const list=players.filter(p=>p.active!==false||sel.includes(p.id));
+  $('#pick').innerHTML=list.length?list.map(p=>`<button type="button" class="chip" data-id="${esc(p.id)}" aria-pressed="${sel.includes(p.id)}">${esc(p.name)}</button>`).join(''):'<span style="color:var(--mute)">Aggiungi prima i giocatori.</span>';
+}
+function renderRows(){
+  const ord=players.map(p=>p.id).filter(id=>sel.includes(id)).concat(sel.filter(id=>!players.some(p=>p.id===id)));
+  $('#rows').innerHTML=ord.map(id=>`<div class="r" data-id="${esc(id)}"><b>${esc(pName(id))}</b><div class="seg" role="group" aria-label="Vincita o perdita"><button type="button" class="p${sign[id]<0?'':' on'}" data-s="1" aria-pressed="${!(sign[id]<0)}">+ Vince</button><button type="button" class="m${sign[id]<0?' on':''}" data-s="-1" aria-pressed="${sign[id]<0}">− Perde</button></div><input class="inp" inputmode="decimal" placeholder="0" value="${esc(amt[id]??'')}" aria-label="Importo ${esc(pName(id))}"></div>`).join('');
+  renderBal();
+}
+function val(id){const v=parseAmt(amt[id]);if(v===null||isNaN(v))return v;return v<0?v:(sign[id]<0?-v:v)}
+function renderBal(){
+  const el=$('#bal');
+  if(sel.length<2){el.hidden=true;return}
+  el.hidden=false;
+  const vals=sel.map(val),miss=sel.filter((id,i)=>vals[i]===null);
+  const sum=r2(vals.reduce((t,v)=>t+(typeof v==='number'&&!isNaN(v)?v:0),0));
+  if(miss.length===1){
+    el.className='bal';el.innerHTML=`<span>Manca l'importo di ${esc(pName(miss[0]))}</span><button type="button" class="btn sm" id="fill" data-id="${esc(miss[0])}">Calcola ${esc(money(-sum))}</button>`;
+  }else if(miss.length){el.className='bal';el.innerHTML=`<span>Inserisci gli importi</span><span class="num">${esc(money(sum))}</span>`}
+  else if(sum===0){el.className='bal ok';el.innerHTML='<span>I conti quadrano</span><span>✓</span>'}
+  else{el.className='bal ko';el.innerHTML=`<span>Non quadra di</span><span class="num">${esc(money(sum))}</span>`}
+}
+$('#pick').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;const id=b.dataset.id;
+  if(sel.includes(id))sel=sel.filter(x=>x!==id);else sel.push(id);
+  b.setAttribute('aria-pressed',sel.includes(id));renderRows();
+});
+function setSign(row,id,s){
+  sign[id]=s<0?-1:1;
+  if(row)row.querySelectorAll('.seg button').forEach(b=>{const on=Number(b.dataset.s)===sign[id];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+}
+$('#rows').addEventListener('click',e=>{
+  const b=e.target.closest('.seg button');if(!b)return;const row=b.closest('.r');
+  setSign(row,row.dataset.id,Number(b.dataset.s));renderBal();
+});
+$('#rows').addEventListener('input',e=>{
+  const r=e.target.closest('.r');if(!r)return;const id=r.dataset.id;let t=e.target.value;
+  if(/^\s*[-−]/.test(t)){t=t.replace(/[-−]/,'');e.target.value=t;setSign(r,id,-1)}
+  amt[id]=t;renderBal();
+});
+$('#bal').addEventListener('click',e=>{
+  const b=e.target.closest('#fill');if(!b)return;const id=b.dataset.id;
+  const sum=sel.filter(x=>x!==id).reduce((t,x)=>t+(val(x)||0),0),need=r2(-sum);
+  amt[id]=String(Math.abs(need)).replace('.',',');
+  const row=$('#rows').querySelector(`.r[data-id="${CSS.escape(id)}"]`);
+  setSign(row,id,need<0?-1:1);if(row)row.querySelector('input').value=amt[id];
+  renderBal();
+});
+$('#same').addEventListener('click',()=>{
+  if(!sessions.length){toast('Nessuna seduta precedente');return}
+  sel=Object.keys(sessions[0].results||{}).filter(id=>players.some(p=>p.id===id&&p.active!==false));
+  renderPick();renderRows();
+});
+function resetForm(){
+  editing=null;sel=[];amt={};sign={};
+  $('#fdate').value=today();$('#fnote').value='';
+  $('#ftitle').textContent='Nuova seduta';$('#save').textContent='Salva seduta';$('#cancel').hidden=true;
+  renderPick();renderRows();
+}
+function startEdit(s){
+  editing=s.id;sel=Object.keys(s.results||{});amt={};sign={};
+  for(const [id,v] of Object.entries(s.results||{})){sign[id]=v<0?-1:1;amt[id]=String(Math.abs(v)).replace('.',',')}
+  $('#fdate').value=s.date;$('#fnote').value=s.note||'';
+  $('#ftitle').textContent='Modifica seduta';$('#save').textContent='Salva modifiche';$('#cancel').hidden=false;
+  renderPick();renderRows();go('nuova');
+}
+$('#cancel').addEventListener('click',()=>{resetForm();go('storico')});
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const date=$('#fdate').value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Scegli la data');return}
+  if(date<MIN_DATE){toast('Le sedute partono dal 1° gennaio '+START);return}
+  if(sel.length<2){toast('Seleziona almeno 2 giocatori');return}
+  const results={};
+  for(const id of sel){const v=val(id);if(v===null){toast('Manca l\'importo di '+pName(id)+' (0 se in pari)');return}if(isNaN(v)){toast('Importo non valido per '+pName(id));return}results[id]=r2(v)}
+  const sum=r2(Object.values(results).reduce((t,v)=>t+v,0));
+  if(sum!==0&&!await ask({title:'I conti non quadrano',text:`La somma di vincite e perdite è ${money(sum)} invece di zero.\nVuoi salvare comunque?`,ok:'Salva comunque'}))return;
+  if(!canWrite())return;
+  const old=editing&&sessions.find(s=>s.id===editing);
+  const sid=editing||uid();
+  const body={id:sid,date,note:$('#fnote').value.trim().slice(0,120),results,createdAt:old&&old.createdAt||Date.now(),updatedAt:Date.now()};
+  $('#save').disabled=true;
+  const ok=await write(()=>{sessions=sessions.filter(s=>s.id!==sid);sessions.push(body)});
+  $('#save').disabled=false;
+  if(ok){const was=editing;resetForm();year=date.slice(0,4);renderAll();toast(was?'Seduta aggiornata':'Seduta salvata');go(was?'storico':'classifica')}
+});
+
+/* ---------- giocatori ---------- */
+function renderPl(){
+  const cnt={};for(const s of sessions)for(const id of Object.keys(s.results||{}))cnt[id]=(cnt[id]||0)+1;
+  const el=$('#pl');
+  if(!players.length){el.innerHTML=`<li class="card empty" style="display:block">${gotP?'Nessun giocatore.':'Caricamento…'}</li>`;return}
+  el.innerHTML=players.map(p=>{const n=cnt[p.id]||0,on=p.active!==false;return `<li class="card${on?'':' off'}" data-id="${esc(p.id)}"><div><b>${esc(p.name)}</b><small>${n} ${n===1?'seduta':'sedute'} in totale${on?'':' · escluso'}</small></div><div class="pa"><button class="btn ghost sm" data-a="ren">Rinomina</button>${n?`<button class="btn ghost sm" data-a="tog">${on?'Escludi':'Riattiva'}</button>`:`<button class="btn ghost sm" data-a="del">Elimina</button>`}</div></li>`}).join('');
+}
+const dup=(n,id)=>players.some(p=>p.id!==id&&p.name.toLowerCase()===n.toLowerCase());
+$('#addf').addEventListener('submit',async e=>{
+  e.preventDefault();const n=$('#newname').value.trim().replace(/\s+/g,' ');
+  if(!n)return;if(dup(n)){toast('Esiste già un giocatore con questo nome');return}
+  if(!canWrite())return;
+  const max=players.reduce((m,p)=>Math.max(m,p.order||0),0);
+  if(await write(()=>{players.push({id:uid(),name:n,active:true,order:max+1})})){$('#newname').value='';toast(n+' aggiunto')}
+});
+$('#pl').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const p=players.find(x=>x.id===b.closest('li').dataset.id);if(!p||!canWrite())return;
+  const base={active:p.active!==false};
+  if(b.dataset.a==='ren'){
+    const n=await ask({title:'Rinomina giocatore',input:p.name,ok:'Salva'});
+    const v=(n||'').trim().replace(/\s+/g,' ');
+    if(!v||v===p.name)return;if(dup(v,p.id)){toast('Nome già usato');return}
+    if(await write(()=>{p.name=v}))toast('Nome aggiornato');
+  }else if(b.dataset.a==='tog'){
+    if(await write(()=>{p.active=!base.active}))toast(base.active?p.name+' escluso dalle nuove sedute':p.name+' riattivato');
+  }else{
+    const ok=await ask({title:'Eliminare '+p.name+'?',text:'Non ha sedute registrate.',ok:'Elimina',danger:true});
+    if(ok&&await write(()=>{players=players.filter(x=>x.id!==p.id)})){sel=sel.filter(x=>x!==p.id);toast('Giocatore eliminato')}
+  }
+});
+
+/* ---------- render all ---------- */
+function renderAll(){renderTop();renderRank();renderSess();renderPl();if(document.getElementById('bkinfo'))renderBk();if(document.activeElement?.closest?.('#form')){renderBal()}else{renderPick();renderRows()}}
+
+/* ---------- data ---------- */
+function start(){
+  let d=null;
+  try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){storeOk=false}
+  if(d&&Array.isArray(d.players)){const c=clean(d);players=c.ps;sessions=c.ss}
+  else{players=SEED.map((n,i)=>({id:'p'+(i+1),name:n,active:true,order:i+1}));sessions=[];try{persist()}catch(e){storeOk=false}}
+  sortPlayers();sortSessions();
+  if(!storeOk)status('Attenzione: il telefono non permette di salvare i dati (navigazione privata?).');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  renderAll();
+}
+
+/* ---------- backup ---------- */
+function lastBk(){try{return Number(localStorage.getItem(BKEY))||0}catch(e){return 0}}
+function renderBk(){
+  const t=lastBk(),pend=sessions.filter(s=>(s.updatedAt||s.createdAt||0)>t).length;
+  $('#bkinfo').textContent=(t?'Ultimo backup: '+new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+'. ':'Non hai ancora fatto un backup. ')+(pend?pend+(pend===1?' seduta non ancora salvata nel backup.':' sedute non ancora salvate nel backup.'):'Tutto salvato.')+' Il file ti permette di recuperare i dati se cambi o resetti il telefono.';
+  if(storeOk)status(pend>=4?'Hai '+pend+' sedute non salvate nel backup: vai su Giocatori → Esporta backup.':'');
+}
+$('#exp').addEventListener('click',async()=>{
+  const txt=JSON.stringify({app:'poker-italiano',v:1,exportedAt:new Date().toISOString(),players,sessions});
+  const name='poker-backup-'+realToday()+'.json';
+  const file=new File([txt],name,{type:'application/json'});
+  const mark=()=>{try{localStorage.setItem(BKEY,String(Date.now()))}catch(e){}renderBk()};
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup poker'});mark();toast('Backup esportato');return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);mark();toast('Backup esportato')}
+  catch(e){ask({title:'Copia il backup',text:'Copia questo testo e salvalo in una nota.',area:txt,ok:'Chiudi',cancel:''})}
+});
+$('#imp').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(err){toast('File non valido');return}
+  if(!d||!Array.isArray(d.players)||!Array.isArray(d.sessions)){toast('Questo file non è un backup del poker');return}
+  const c=clean(d);
+  const ok=await ask({title:'Importare il backup?',text:'Contiene '+c.ps.length+' giocatori e '+c.ss.length+' sedute.\nI dati attuali su questo telefono verranno sostituiti.',ok:'Importa',danger:true});
+  if(!ok)return;
+  if(await write(()=>{players=c.ps;sessions=c.ss})){try{localStorage.setItem(BKEY,String(Date.now()))}catch(err){}renderBk();toast('Backup importato')}
+});
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+
+$('#fdate').value=today();
+route();start();
+}
+</script>
+</body>
+</html>
